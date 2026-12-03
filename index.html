@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>File Vault</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<!-- ============ sign in / create account ============ -->
+<section id="auth" class="auth" hidden>
+  <div class="auth-card">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>File Vault</span></div>
+
+    <div id="auth-tabs" class="seg wide" role="tablist" aria-label="Account">
+      <button type="button" role="tab" id="tab-login" data-mode="login" aria-selected="true">Sign in</button>
+      <button type="button" role="tab" id="tab-register" data-mode="register" aria-selected="false">Create account</button>
+    </div>
+
+    <p id="auth-note" class="note" role="status" hidden></p>
+
+    <form id="login-form" class="stack-form" novalidate>
+      <div class="field"><label for="login-email">Email</label>
+        <input id="login-email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" required></div>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button id="resend-btn" class="btn" type="button" hidden>Send a new verification link</button>
+      <button class="btn primary wide" type="submit">Sign in</button>
+    </form>
+
+    <form id="register-form" class="stack-form" hidden novalidate>
+      <div class="field"><label for="reg-email">Email</label>
+        <input id="reg-email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="reg-password">Password</label>
+        <input id="reg-password" type="password" autocomplete="new-password" minlength="8" required>
+        <small class="muted">At least 8 characters.</small></div>
+      <p id="register-error" class="error" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">Create account</button>
+    </form>
+
+    <div id="sent" class="stack-form" hidden>
+      <h1>Check your email</h1>
+      <p>We sent a verification link to <strong id="sent-email"></strong>. Open it, then sign in.</p>
+      <p id="sent-dev" class="note" hidden>This server has no email service set up, so the link was printed in the server console instead.</p>
+      <button id="sent-resend" class="btn" type="button">Send the link again</button>
+      <button id="sent-back" class="btn quiet" type="button">Back to sign in</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ app ============ -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>File Vault</span></div>
+    <nav class="tabs" aria-label="Sections">
+      <a id="nav-files" href="#/d/">Files</a>
+      <a id="nav-api" href="#/api">API keys</a>
+    </nav>
+    <div class="who">
+      <span id="me-email" class="chip"></span>
+      <button id="signout" class="btn quiet" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- FILES -->
+    <section id="view-files">
+      <div class="crumbs-row">
+        <nav id="crumbs" class="crumbs" aria-label="Folder path"></nav>
+        <span id="usage" class="muted"></span>
+      </div>
+      <div class="actions">
+        <button id="new-file" class="btn" type="button">New file</button>
+        <button id="new-folder" class="btn" type="button">New folder</button>
+        <button id="upload-btn" class="btn primary" type="button">Upload files</button>
+        <label class="check inline"><input id="replace-existing" type="checkbox"> Replace files with the same name</label>
+        <input id="file-input" type="file" multiple hidden>
+      </div>
+
+      <form id="name-bar" class="namebar" hidden>
+        <label id="name-label" for="name-input"></label>
+        <input id="name-input" autocomplete="off" spellcheck="false" required>
+        <button id="name-go" class="btn primary" type="submit"></button>
+        <button id="name-cancel" class="btn quiet" type="button">Cancel</button>
+        <small id="name-hint" class="muted"></small>
+      </form>
+      <p id="name-error" class="error" role="alert" hidden></p>
+
+      <ul id="queue" class="queue" aria-live="polite"></ul>
+
+      <div id="list-wrap" class="table-wrap drop-target">
+        <table id="list-table">
+          <thead><tr>
+            <th scope="col">Name</th><th scope="col" class="num">Size</th><th scope="col" class="when-col">Modified</th>
+            <th scope="col"><span class="sr">Actions</span></th>
+          </tr></thead>
+          <tbody id="list-body"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden></div>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="view-editor" hidden>
+      <div class="ed-head">
+        <button id="ed-back" class="btn quiet" type="button">Back to folder</button>
+        <h2 id="ed-title"></h2>
+        <span id="ed-status" class="muted" role="status"></span>
+        <div class="ed-actions">
+          <div id="ed-mode" class="seg" hidden>
+            <button type="button" data-mode="grid" aria-pressed="true">Grid</button>
+            <button type="button" data-mode="text" aria-pressed="false">Text</button>
+          </div>
+          <button id="ed-download" class="btn" type="button">Download</button>
+          <button id="ed-save" class="btn primary" type="button" disabled>Save</button>
+        </div>
+      </div>
+      <div id="conflict" class="banner" role="alert" hidden>
+        <p><strong>This file changed somewhere else</strong> (for example, a script updated it) after you opened it.</p>
+        <div class="banner-actions">
+          <button id="conflict-reload" class="btn" type="button">Load the latest version</button>
+          <button id="conflict-overwrite" class="btn danger" type="button">Overwrite with my version</button>
+        </div>
+      </div>
+      <div id="ed-body"></div>
+    </section>
+
+    <!-- API KEYS -->
+    <section id="view-api" hidden>
+      <div class="head">
+        <h2>API keys</h2>
+        <p class="muted">Scripts and automation tools use a key instead of your password. Make one key per script so you can revoke each on its own.</p>
+      </div>
+      <form id="key-form" class="inline-form">
+        <label class="sr" for="key-label">Key name</label>
+        <input id="key-label" placeholder="Key name, e.g. nightly-report" maxlength="60" autocomplete="off" required>
+        <button class="btn primary" type="submit">Create key</button>
+      </form>
+      <div id="new-key" class="keybox" hidden>
+        <p><strong>Copy your new key now.</strong> It won't be shown again.</p>
+        <div class="keyrow"><code id="new-key-value" class="mono"></code><button id="new-key-copy" class="btn small" type="button">Copy</button></div>
+      </div>
+      <div class="table-wrap">
+        <table id="keys-table">
+          <thead><tr><th scope="col">Name</th><th scope="col">Key starts with</th><th scope="col" class="when-col">Created</th><th scope="col" class="when-col">Last used</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+          <tbody id="keys-body"></tbody>
+        </table>
+        <div id="keys-empty" class="empty" hidden><strong>No keys yet</strong><span class="muted">Create one to start using the API.</span></div>
+      </div>
+
+      <div class="head spaced"><h2>Use the API</h2>
+        <p class="muted">Send the key in the <code>X-API-Key</code> header. Replace <code>YOUR_API_KEY</code> with the real key.</p></div>
+      <div id="snippets" class="stack"></div>
+    </section>
+  </main>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/assets/app.js"></script>
+</body>
+</html>
